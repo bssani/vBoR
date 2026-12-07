@@ -1,9 +1,11 @@
-# R16 스티어링 휠 — 벅의 실물 휠 따라 돌기 (체크박스)
+# R17 스티어링 휠 — 벅의 실물 휠 따라 돌기 (체크박스)
+
+> **보류 (2026-12-08):** 벅에서 SimPro3를 함께 쓴다(사용자). SimPro3가 같은 PC에서 창을 차지하면 아래 RawInput 방식은 휠 값을 못 받는다 — UE RawInput은 장치를 `Flags=0`으로 등록해(`Engine/Plugins/Experimental/RawInput/Source/RawInput/Private/Windows/RawInputWindows.cpp:100,154`, `RIDEV_INPUTSINK` 없음) UE 창이 앞에 있을 때만 입력을 받는다. SimPro3 연동 방식을 확인하고 이 명세를 고칠 때까지 구현하지 않는다.
 
 | 항목 | 값 |
 |---|---|
 | 결정 근거 | 사용자 2026-12-07. 벅에 연결한 실물 USB 휠의 각도로 가상 휠만 돌린다(차는 움직이지 않음). 손 잡기와 실물 휠은 **휠 BP 체크박스로만** 고른다(실행 중 전환 없음). AGENTS.md 확정 제약에 예외로 적음. 방식은 DynamicVRTemplate S1 D3·D5(`C:\Git\DynamicVRTemplate\Docs\Specs\S1-drive-rig.md`) |
-| 베이스 / 작업 브랜치 | `main` / `codex/R16-physical-steering-wheel` |
+| 베이스 / 작업 브랜치 | `main` / `codex/R17-physical-steering-wheel` |
 | 에디터 작업 | 없음. 체크박스·장치 설정은 사용자가 한다 |
 
 ## 지금
@@ -39,7 +41,7 @@
 - 장치 VID/PID·축 번호를 C++나 `DefaultInput.ini`에 넣기(장치는 PC마다 다르다).
 - 손 잡기 로직(`AdvanceMotion`·`BeginHold` 등) 수정. 기존 P5d·P5s 시험 단언 수정.
 
-## 시험 `vBoR.R16.*`
+## 시험 `vBoR.R17.*`
 
 - E1: 기본값 — 체크박스 false, 축 키 `GenericUSBController_Axis1`, 한계 축 0.5. 꺼져 있으면 Palm 잡기 허용(지금과 같음).
 - E2: 켬, 한계 450° — 축 0.25 → 225°, −0.5 → −450°, 0.8 → 450°(자름). 켜면 Palm 잡기 불허.
