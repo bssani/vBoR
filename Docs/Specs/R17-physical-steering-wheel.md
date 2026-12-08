@@ -16,7 +16,10 @@
 ## 확인한 엔진 사실 (UE 5.7)
 
 - RawInput 플러그인: `Engine/Plugins/Experimental/RawInput/RawInput.uplugin`, Win64 전용(`:18-21`). 장치 설정 `URawInputSettings::DeviceConfigurations`(`Source/RawInput/Public/RawInputSettings.h:107-108`, `config=Input` → `DefaultInput.ini [/Script/RawInput.RawInputSettings]`). 축 키 이름 `GenericUSBController_Axis1`…(`Private/RawInput.cpp:17`).
-- 축 값 = `원시값/범위` (0..1)에 `bInverted`·`Offset`을 적용(`Public/Windows/RawInputWindows.h:142-143`). 휠은 보통 `Offset=-0.5`로 −0.5..0.5가 된다(AI_Driving `Config/DefaultInput.ini:2` 예시). **즉 한계 = 0.5이고, 1이 아니다.**
+- 일반 축(`bGamepadStick=false`) 값 = `원시값/범위`(0..1) → `bInverted`면 부호를 먼저 뒤집고(−1..0) → **그다음** `Offset`을 더한다(`Public/Windows/RawInputWindows.h:142-143`). 그래서 중앙 0이 되는 값이 방향마다 다르다:
+  - 정방향: `Offset=-0.5` → −0.5..0.5 (AI_Driving `Config/DefaultInput.ini:2` 조향 축).
+  - 반전: `bInverted=true` + `Offset=+0.5` → 0.5..−0.5. `Offset=-0.5`와 반전을 같이 쓰면 −1.5..−0.5가 되어 휠이 −450°에 붙는다(R17 리뷰 Q1). AI_Driving 페달 `bInverted=True, Offset=1.0`(`:2`)도 같은 순서다.
+  - **어느 쪽이든 한계 = 0.5이고, 1이 아니다.**
 - 매핑 없이도 읽을 수 있다: `UPlayerInput::InputKey`가 아날로그 키마다 `KeyStateMap`을 채우고(`Engine/Source/Runtime/Engine/Private/UserInterface/PlayerInput.cpp:318`), `APlayerController::GetInputAnalogKeyState(FKey)`(`Classes/GameFramework/PlayerController.h:1601`)가 그 값을 준다. Enhanced Input도 `Super::InputKey`를 부른다(`EnhancedPlayerInput.cpp:249`). → IA·IMC 에셋은 필요 없다.
 
 ## 할 일
@@ -31,7 +34,7 @@
   - 잡기를 끈다(`:88`의 Palm 허용을 false). 호버·잡기 색도 나오지 않는다.
   - 매 Tick: 축 값 읽기 → `목표 = clamp(축 / PhysicalAxisAtLimit, −1, 1) × LimitAngleDeg` → `ApplyAngle(목표 − AngleDeg)`. 그래서 한계 소리·`OnLimitReached`가 손 잡기와 같게 나온다.
   - 축 읽기는 `virtual bool ReadPhysicalAxis(float& Value) const`로 둔다(`ReadHand`처럼 시험에서 바꾼다). 기본 구현은 플레이어 0 controller의 `GetInputAnalogKeyState`. controller가 없거나 값이 유한하지 않으면 false → 그 프레임 각도를 바꾸지 않는다.
-  - 방향(오른쪽으로 돌리면 `+`)은 코드가 아니라 장치 설정 `bInverted`로 맞춘다.
+  - 방향(오른쪽으로 돌리면 `+`)은 코드가 아니라 장치 설정으로 맞춘다(반전이면 `bInverted=true` + `Offset=+0.5`, 위 엔진 사실).
 - 꺼져 있으면 지금 동작 그대로다.
 - `Docs/Blueprint-Guide.md` 스티어링 휠 표 줄(154줄 근처) 아래에 체크박스와 장치 설정 방법을 세 줄 정도 더한다.
 
@@ -53,8 +56,11 @@ E1–E3 통과, 두 빌드 성공, `vBoR.*` 전체 통과. 보고 ①–⑤.
 
 ## 사용자 확인
 
-- 실물 휠이 있는 PC에서 Project Settings → Raw Input에 장치(VID/PID)와 조향 축(`Key`, `Offset -0.5`, 필요하면 `bInverted`)을 넣는다. 저장 위치는 그 PC의 `DefaultInput.ini`이다.
+- 실물 휠이 있는 PC에서 Project Settings → Raw Input에 장치(VID/PID)와 조향 축(`Key`, `bGamepadStick` 끔, `Offset -0.5`)을 넣는다. 오른쪽으로 돌렸는데 값이 `−`로 가면 `bInverted`를 켜고 **`Offset`을 `+0.5`로 바꾼다**. 어느 경우든 휠을 가운데 두었을 때 값이 0인지 본다. 저장 위치는 그 PC의 `DefaultInput.ini`이다.
 - 휠 BP에서 `Follow physical wheel`을 켜고, 실물 휠의 lock-to-lock이 `LimitAngleDeg × 2`와 같은지 본다(다르면 `PhysicalAxisAtLimit`이나 `LimitAngleDeg`로 맞춤). 오른쪽으로 돌렸을 때 가상 휠도 오른쪽으로 도는지 본다.
 - 실물 휠을 CAD 휠 위치에 설치해야 손과 가상 휠이 겹친다(설치 작업).
 - SimPro3를 켠 채로 UE 창을 앞에 두고 휠이 따라 도는지, SimPro3 창을 누르면 멈추는지(예상) 본다. SimPro3에서 정한 휠 회전 범위와 `LimitAngleDeg × 2`를 맞춘다.
 - Quest 3 `not-tested`.
+
+## 개정 이력
+- 개정 1 (2026-12-08, Claude): 반전 시 Offset을 `+0.5`로(R17 리뷰 Q1). 엔진은 반전 뒤 Offset을 더한다. 코드·시험 E1–E3는 그대로.

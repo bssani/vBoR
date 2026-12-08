@@ -163,6 +163,11 @@ L_Main
 | 박스 — `BP_Box` | `AVBoRCarryObject` | `CarryMesh`(Actor 루트) / 축 없음 | **`BoxSizeCm`**(아래) | 레벨에 놓지 않는다. 생성 지점의 `SpawnClass`(§9) |
 | 키 — `BP_KeyFob_Front`·`_Rear` | `AVBoRKeyFob` | `KeyMesh` | 키 메시. 버튼 자리 `UnlockButtonCm`·`LockButtonCm`(키 루트에서 cm) | Actor Tags `Car.FrontKey`·`Car.RearKey`(§8.3) |
 
+**스티어링 휠 — 실물 USB 휠 연동(R17).**
+- `BP_SteeringWheel`의 Class Defaults에서 `Steering wheel → Input → Follow physical wheel`을 켠다. 기본값은 꺼짐(손바닥 잡기).
+- 벅 PC의 `Project Settings → Raw Input`에 장치 VID/PID와 조향 축을 등록한다. 축 `Key`를 BP의 `Physical Wheel Axis`와 맞추고 `bGamepadStick`은 끈다. 정방향은 `Offset=-0.5`, 반전은 `bInverted=true`와 `Offset=+0.5`로 설정한다. 가운데에서 값이 0인지 확인한다.
+- 실물의 좌우 끝 간 회전량과 `LimitAngleDeg × 2`를 맞추고, `Physical Axis At Limit`에 조향 축의 한계 값을 넣는다(기본 0.5). SimPro3를 함께 쓸 때는 UE 창을 앞에 둔다.
+
 **문 관성 — `Door → Coast`(P5za).** `BP_Door_FL`에만 있다.
 - `Coast after release`: 켜면 밀다 멈추거나 손잡이를 놓았을 때 문이 그 속도로 조금 더 가다 선다. **기본 꺼짐**(끄면 예전과 같음).
 - `Coast deceleration (deg/s^2)`: 클수록 빨리 선다. 60 deg/s로 놓을 때 90 → 약 20°, **180(기본) → 약 10°**, 360 → 약 5°. 임시 값 — Quest 3에서 맞춘다. PIE 중에 바꿔도 바로 적용된다.

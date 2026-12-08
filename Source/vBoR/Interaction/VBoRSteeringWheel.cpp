@@ -5,6 +5,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/AudioComponent.h"
 #include "Engine/StaticMesh.h"
+#include "GameFramework/PlayerController.h"
 #include "Interaction/IsdkGrabbableComponent.h"
 #include "Interaction/IsdkGrabberComponent.h"
 #include "Interaction/GrabDetectors/IsdkHandGrabDetector.h"
@@ -84,8 +85,10 @@ void AVBoRSteeringWheel::PreInitializeComponents()
 	bGrabValid = WheelMesh->GetStaticMesh() && FMath::IsFinite(LimitAngleDeg) && LimitAngleDeg > 0 &&
 		FMath::IsFinite(MinGrabRadiusCm) && FMath::IsFinite(MaxGrabRadiusCm) && MinGrabRadiusCm >= 0 && MaxGrabRadiusCm >= MinGrabRadiusCm &&
 		FMath::IsFinite(MinAxisDistanceCm) && MinAxisDistanceCm > 0 && FMath::IsFinite(MinPairDistanceCm) && MinPairDistanceCm > 0;
-	if (!bGrabValid) { UE_LOG(LogSteeringWheel, Warning, TEXT("%s: Missing mesh or invalid wheel limits/radii; grabbing disabled | approximate geometry | not-tested"),*GetName()); }
-	Grabbable->SetGrabCollider(ConfigureVBoRGrabCollider(WheelMesh, GrabBox, bGrabWithMesh, bGrabValid, MeshRestFromRoot)); Grabbable->SetGrabInputMethodAllowed(EIsdkGrabInputMethod::Palm,bGrabValid);
+	if (!bGrabValid && !bFollowPhysicalWheel) { UE_LOG(LogSteeringWheel, Warning, TEXT("%s: Missing mesh or invalid wheel limits/radii; grabbing disabled | approximate geometry | not-tested"),*GetName()); }
+	const bool bAllowHandGrab = bGrabValid && !bFollowPhysicalWheel;
+	Grabbable->SetGrabCollider(ConfigureVBoRGrabCollider(WheelMesh, GrabBox, bGrabWithMesh && !bFollowPhysicalWheel, bAllowHandGrab, MeshRestFromRoot));
+	Grabbable->SetGrabInputMethodAllowed(EIsdkGrabInputMethod::Palm, bAllowHandGrab);
 	Grabbable->SetGrabInputMethodAllowed(EIsdkGrabInputMethod::Pinch,false);
 	GrabComponent->Configure(); GrabComponent->SetTransformTarget(AxisPivot);
 	GrabComponent->SetSingleGrabTransformerObject(Transformer); GrabComponent->SetMultiGrabTransformerObject(Transformer);
@@ -97,13 +100,17 @@ void AVBoRSteeringWheel::BeginPlay()
 {
 	Super::BeginPlay();
 	auto* Material = LoadObject<UMaterialInterface>(nullptr,IsdkContentAssetPaths::Materials::GrabbableDefault);
-	StateOverlay = Material ? UMaterialInstanceDynamic::Create(Material,this) : nullptr;
+	StateOverlay = Material && !bFollowPhysicalWheel ? UMaterialInstanceDynamic::Create(Material,this) : nullptr;
 	if (Material)
 	{
 		auto* MarkerMaterial = UMaterialInstanceDynamic::Create(Material,this);
 		MarkerMaterial->SetVectorParameterValue(TEXT("ColorParam"),FLinearColor(1,0.75,0,1)); TopMarker->SetMaterial(0,MarkerMaterial);
 	}
-	Grabbable->GetInteractionPointerEventDelegate().AddUniqueDynamic(this,&AVBoRSteeringWheel::HandlePointer); UpdateVisual();
+	if (!bFollowPhysicalWheel)
+	{
+		Grabbable->GetInteractionPointerEventDelegate().AddUniqueDynamic(this,&AVBoRSteeringWheel::HandlePointer);
+		UpdateVisual();
+	}
 }
 
 bool AVBoRSteeringWheel::ReadHand(int32 Hand, FTransform& Pose) const
@@ -119,6 +126,15 @@ bool AVBoRSteeringWheel::ReadPalmClosed(int32 Hand, bool& Closed) const
 {
 	const auto* Pawn = Cast<AVBoRHandRigPawn>(UGameplayStatics::GetPlayerPawn(this,0));
 	return Pawn && (Hand == 0 ? Pawn->LeftRig->ReadPalmGrab(Closed) : Pawn->RightRig->ReadPalmGrab(Closed));
+}
+
+bool AVBoRSteeringWheel::ReadPhysicalAxis(float& Value) const
+{
+	const APlayerController* Controller = UGameplayStatics::GetPlayerController(this, 0);
+	if (!Controller) { return false; }
+
+	Value = Controller->GetInputAnalogKeyState(PhysicalWheelAxis);
+	return FMath::IsFinite(Value);
 }
 
 bool AVBoRSteeringWheel::BeginHold(int32 Hand, UIsdkGrabberComponent* Grabber)
@@ -206,21 +222,35 @@ void AVBoRSteeringWheel::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	++SoundFrame; AdvanceSounds(DeltaSeconds);
 	if (!FMath::IsFinite(DeltaSeconds) || DeltaSeconds <= 0) { return; }
-	// Check either hand's loss first (other hand release must not clear pause, P5d D6)
-	AdvanceMotion();
-	const TArray<int32> Hands = HandOrder;
-	for (int32 Hand : Hands)
+	if (bFollowPhysicalWheel)
 	{
-		FTransform Pose; bool Closed = true;
-		if (ReadHand(Hand,Pose) && ReadPalmClosed(Hand,Closed) && !Closed) { EndHold(Hand); bCancelPending = true; }
+		float Value = 0.f;
+		if (FMath::IsFinite(PhysicalAxisAtLimit) && PhysicalAxisAtLimit > 0.f &&
+			FMath::IsFinite(LimitAngleDeg) && LimitAngleDeg > 0.f && ReadPhysicalAxis(Value))
+		{
+			// Centered RawInput span normally -0.5 to +0.5 (R17)
+			const double TargetDeg = FMath::Clamp(Value / PhysicalAxisAtLimit, -1.f, 1.f) * LimitAngleDeg;
+			ApplyAngle(TargetDeg - AngleDeg);
+		}
 	}
-	if (bCancelPending)
+	else
 	{
-		bCancelPending = false; bCancelling = true;
-		// SDK cancels all selection only. Keep valid-hand ownership/reference (P5d D4/D5)
-		GrabComponent->CancelSelection(); bCancelling = false;
+		// Check either hand's loss first (other hand release must not clear pause, P5d D6)
+		AdvanceMotion();
+		const TArray<int32> Hands = HandOrder;
+		for (int32 Hand : Hands)
+		{
+			FTransform Pose; bool Closed = true;
+			if (ReadHand(Hand,Pose) && ReadPalmClosed(Hand,Closed) && !Closed) { EndHold(Hand); bCancelPending = true; }
+		}
+		if (bCancelPending)
+		{
+			bCancelPending = false; bCancelling = true;
+			// SDK cancels all selection only. Keep valid-hand ownership/reference (P5d D4/D5)
+			GrabComponent->CancelSelection(); bCancelling = false;
+		}
+		UpdateVisual();
 	}
-	UpdateVisual();
 	const TArray<int32> Notifications = MoveTemp(PendingLimits);
 	for (int32 Direction : Notifications)
 	{

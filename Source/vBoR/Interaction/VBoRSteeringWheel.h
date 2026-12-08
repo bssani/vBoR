@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "InputCoreTypes.h"
 #include "Interaction/Grabbable/IsdkTransformer.h"
 #include "Interaction/Grabbable/IsdkGrabTransformerComponent.h"
 #include "VBoRSpectatorPart.h"
@@ -76,6 +77,12 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Steering wheel") TObjectPtr<UIsdkGrabbableComponent> Grabbable;
 	UPROPERTY(VisibleAnywhere, Category="Steering wheel") TObjectPtr<UVBoRWheelGrabComponent> GrabComponent;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Steering wheel|Input", meta=(DisplayName="Grab with mesh collision")) bool bGrabWithMesh = false;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Steering wheel|Input", meta=(DisplayName="Follow physical wheel"))
+	bool bFollowPhysicalWheel = false;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Steering wheel|Input", meta=(EditCondition="bFollowPhysicalWheel"))
+	FKey PhysicalWheelAxis = FKey(TEXT("GenericUSBController_Axis1"));
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Steering wheel|Input", meta=(EditCondition="bFollowPhysicalWheel", ClampMin="0.01"))
+	float PhysicalAxisAtLimit = 0.5f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Steering wheel") FTransform MeshRestFromRoot;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Steering wheel") FTransform MarkerRestFromPivot = FTransform(FQuat::Identity,FVector(-1.6,0,16.5),FVector(0.008,0.025,0.03));
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Steering wheel", meta=(Units="deg", ClampMin="0")) float LimitAngleDeg = 450;
@@ -94,6 +101,7 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual bool ReadHand(int32 Hand, FTransform& Pose) const;
 	virtual bool ReadPalmClosed(int32 Hand, bool& Closed) const;
+	virtual bool ReadPhysicalAxis(float& Value) const;
 private:
 #if WITH_DEV_AUTOMATION_TESTS
 	friend struct FP5sTestAccess;
