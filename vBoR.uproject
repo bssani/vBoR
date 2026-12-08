@@ -26,6 +26,11 @@
 			"PlatformAllowList": ["Win64"]
 		},
 		{
+			"Name": "RawInput",
+			"Enabled": true,
+			"PlatformAllowList": ["Win64"]
+		},
+		{
 			"Name": "ModelingToolsEditorMode",
 			"Enabled": true,
 			"TargetAllowList": [
