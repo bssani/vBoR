@@ -1,6 +1,6 @@
 # R17 스티어링 휠 — 벅의 실물 휠 따라 돌기 (체크박스)
 
-> **보류 (2026-12-08):** 벅에서 SimPro3를 함께 쓴다(사용자). SimPro3가 같은 PC에서 창을 차지하면 아래 RawInput 방식은 휠 값을 못 받는다 — UE RawInput은 장치를 `Flags=0`으로 등록해(`Engine/Plugins/Experimental/RawInput/Source/RawInput/Private/Windows/RawInputWindows.cpp:100,154`, `RIDEV_INPUTSINK` 없음) UE 창이 앞에 있을 때만 입력을 받는다. SimPro3 연동 방식을 확인하고 이 명세를 고칠 때까지 구현하지 않는다.
+> **SimPro3와 같이 쓰기 (사용자 2026-12-08):** 벅은 이 PC에 USB로 붙고, 벅 안의 CAN·UDP는 SimPro3가 받는다. 사용자가 전에 같은 휠을 RawInput `GenericUSBController` 축으로 UE에서 받았다(AI_Driving `Config/DefaultInput.ini:1-2`, VID `0x046D`·PID `0xC262`). 그래서 이 명세의 RawInput 방식을 그대로 쓴다. 조건 하나: UE RawInput은 장치를 `Flags=0`으로 등록해(`Engine/Plugins/Experimental/RawInput/Source/RawInput/Private/Windows/RawInputWindows.cpp:100,154`, `RIDEV_INPUTSINK` 없음) **UE 창이 앞에 있을 때만** 휠 값을 받는다. SimPro3 창을 누르면 가상 휠이 멈춘다. 코드로 고치지 않는다 — 운영 조건으로 둔다(아래 사용자 확인).
 
 | 항목 | 값 |
 |---|---|
@@ -56,4 +56,5 @@ E1–E3 통과, 두 빌드 성공, `vBoR.*` 전체 통과. 보고 ①–⑤.
 - 실물 휠이 있는 PC에서 Project Settings → Raw Input에 장치(VID/PID)와 조향 축(`Key`, `Offset -0.5`, 필요하면 `bInverted`)을 넣는다. 저장 위치는 그 PC의 `DefaultInput.ini`이다.
 - 휠 BP에서 `Follow physical wheel`을 켜고, 실물 휠의 lock-to-lock이 `LimitAngleDeg × 2`와 같은지 본다(다르면 `PhysicalAxisAtLimit`이나 `LimitAngleDeg`로 맞춤). 오른쪽으로 돌렸을 때 가상 휠도 오른쪽으로 도는지 본다.
 - 실물 휠을 CAD 휠 위치에 설치해야 손과 가상 휠이 겹친다(설치 작업).
+- SimPro3를 켠 채로 UE 창을 앞에 두고 휠이 따라 도는지, SimPro3 창을 누르면 멈추는지(예상) 본다. SimPro3에서 정한 휠 회전 범위와 `LimitAngleDeg × 2`를 맞춘다.
 - Quest 3 `not-tested`.
