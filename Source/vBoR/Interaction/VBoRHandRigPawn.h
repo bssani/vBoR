@@ -7,6 +7,7 @@
 
 class UCameraComponent;
 class UMotionControllerComponent;
+class UVBoRGloveHapticsComponent;
 struct FVBoRDoorHand;
 
 // Thin rig child to add required limiter to protected modifier list (P0-b §3)
@@ -56,4 +57,7 @@ public:
 	TObjectPtr<UVBoRHandRigLeft> LeftRig;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Hand Rig")
 	TObjectPtr<UVBoRHandRigRight> RightRig;
+	// bHaptics TactGlove contact vibration (idle without glove)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Hand Rig")
+	TObjectPtr<UVBoRGloveHapticsComponent> GloveHaptics;
 };

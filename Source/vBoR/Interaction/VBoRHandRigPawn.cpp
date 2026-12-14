@@ -1,5 +1,6 @@
 #include "VBoRHandRigPawn.h"
 #include "VBoRDoorMotion.h"
+#include "VBoRGloveHaptics.h"
 
 #include "Camera/CameraComponent.h"
 #include "HeadMountedDisplayFunctionLibrary.h"
@@ -112,6 +113,7 @@ AVBoRHandRigPawn::AVBoRHandRigPawn()
 	RightRig = CreateDefaultSubobject<UVBoRHandRigRight>(TEXT("RightHandRig"));
 	LeftRig->SetupAttachment(LeftMotion);
 	RightRig->SetupAttachment(RightMotion);
+	GloveHaptics = CreateDefaultSubobject<UVBoRGloveHapticsComponent>(TEXT("GloveHaptics"));
 }
 
 void AVBoRHandRigPawn::PreRegisterAllComponents()
