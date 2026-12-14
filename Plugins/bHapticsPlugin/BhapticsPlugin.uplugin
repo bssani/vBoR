@@ -1,0 +1,39 @@
+{
+	"FileVersion": 3,
+	"Version": 15,
+	"VersionName": "1.21",
+	"FriendlyName": "BhapticsPlugin",
+	"Description": "Bhaptics Haptic Plugin",
+	"Category": "Haptic",
+	"CreatedBy": "bHaptics Inc.",
+	"CreatedByURL": "https://bhaptics.com",
+	"DocsURL": "https://docs.bhaptics.com/sdk/unreal",
+	"FabURL": "com.epicgames.launcher://ue/Fab/product//361f1685-ee8d-4618-bf2d-297a44139bdd",
+	"MarketplaceURL": "",
+	"SupportURL": "https://www.bhaptics.com/support/developers",
+	"CanContainContent": true,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": true,
+	"Modules": [
+		{
+			"Name": "BhapticsPlugin",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"WhitelistPlatforms": [
+				"Win64",
+				"Mac",
+				"Android"
+			]
+		},
+		{
+			"Name": "BhapticsPluginEditor",
+			"Type": "UncookedOnly",
+			"LoadingPhase": "PostEngineInit",
+			"WhitelistPlatforms": [
+				"Win64",
+				"Mac"
+			]
+		}
+	]
+}

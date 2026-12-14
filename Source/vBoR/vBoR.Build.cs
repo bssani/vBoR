@@ -10,7 +10,7 @@ public class vBoR : ModuleRules
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "OculusInteraction", "OculusInteractionPrebuilts" });
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "OculusXRInput", "HeadMountedDisplay", "XRBase", "Json", "UMG", "Slate", "SlateCore", "GameplayTags", "RenderCore", "PhysicsCore", "MRUtilityKit" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "OculusXRInput", "HeadMountedDisplay", "XRBase", "Json", "UMG", "Slate", "SlateCore", "GameplayTags", "RenderCore", "PhysicsCore", "MRUtilityKit", "BhapticsPlugin" });
 		// Anchor headers included by the public MRUK subsystem header
 		PrivateDependencyModuleNames.Add("OculusXRAnchors");
 		if (Target.Platform == UnrealTargetPlatform.Win64)

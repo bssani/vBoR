@@ -26,6 +26,10 @@
 			"PlatformAllowList": ["Win64"]
 		},
 		{
+			"Name": "BhapticsPlugin",
+			"Enabled": true
+		},
+		{
 			"Name": "RawInput",
 			"Enabled": true,
 			"PlatformAllowList": ["Win64"]
