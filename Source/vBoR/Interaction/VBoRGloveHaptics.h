@@ -34,7 +34,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glove haptics", meta = (DisplayName = "Enable glove haptics", ToolTip = "Master switch. Console vBoR.GloveHaptics 0 also turns it off at runtime. Does nothing without a connected TactGlove."))
 	bool bEnabled = true;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glove haptics", meta = (ClampMin = "1", ClampMax = "100", ToolTip = "Motor strength on contact (bHaptics 1-100)."))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glove haptics", meta = (ClampMin = "1", ClampMax = "100", ToolTip = "Motor strength on contact (bHaptics 1-100). Simple pulse only; designed event uses its own strength."))
 	int32 Intensity = 60;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glove haptics", meta = (Units = "s", ClampMin = "0.05", ToolTip = "Pulse length per contact. bHaptics recommends 0.1 s or more."))
 	float PulseSeconds = 0.1f;
@@ -48,6 +48,14 @@ public:
 	int32 MotorCount = 6;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glove haptics", meta = (EditFixedSize, ToolTip = "Motor index per contact point: thumb, index, middle, ring, little, palm. -1 = no motor."))
 	TArray<int32> PointMotors = {0, 1, 2, 3, 4, 5};
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glove haptics|Designed event", meta = (ToolTip = "bHaptics Designer event for left glove contact (name as deployed on developer.bhaptics.com). Empty = simple motor pulse per finger."))
+	FString ContactEventLeft;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glove haptics|Designed event", meta = (ToolTip = "bHaptics Designer event for right glove contact. Empty = simple motor pulse per finger."))
+	FString ContactEventRight;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glove haptics|Designed event", meta = (ClampMin = "0", ToolTip = "Multiplier on the designed event's intensity."))
+	float EventIntensityScale = 1.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glove haptics|Designed event", meta = (ClampMin = "0.01", ToolTip = "Multiplier on the designed event's duration."))
+	float EventDurationScale = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glove haptics", meta = (Units = "s", ClampMin = "0.5", ToolTip = "How often to ask bHaptics Player which gloves are connected."))
 	float DeviceCheckSeconds = 2.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Glove haptics", meta = (ToolTip = "Log each contact pulse with the touched actor (tuning only)."))
@@ -62,4 +70,5 @@ private:
 	bool bGloveConnected[2] = {false, false};
 	double NextDeviceCheck = 0;
 	bool bLoggedUnavailable = false;
+	TSet<FString> FailedEvents;
 };

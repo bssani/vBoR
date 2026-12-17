@@ -135,10 +135,9 @@ void UVBoRGloveHapticsComponent::UpdateHand(int32 HandIndex, double Now)
 			if (bTouching) { Hit = Hits[0]; }
 		}
 		if (!Pulses[HandIndex][Point].Update(bPointTracked, bTouching, Now, CooldownSeconds)) { continue; }
-		const int32 Motor = PointMotors.IsValidIndex(Point) ? PointMotors[Point] : -1;
-		if (!Motors.IsValidIndex(Motor)) { continue; }
-		Motors[Motor] = FMath::Clamp(Intensity, 1, 100);
 		bAny = true;
+		const int32 Motor = PointMotors.IsValidIndex(Point) ? PointMotors[Point] : -1;
+		if (Motors.IsValidIndex(Motor)) { Motors[Motor] = FMath::Clamp(Intensity, 1, 100); }
 		if (bLogContacts)
 		{
 			UE_LOG(LogVBoRGloveHaptics, Log, TEXT("Glove pulse: %s %s -> %s"), HandIndex == 0 ? TEXT("L") : TEXT("R"),
@@ -146,6 +145,22 @@ void UVBoRGloveHapticsComponent::UpdateHand(int32 HandIndex, double Now)
 		}
 	}
 
-	// ── 3) One request per hand per frame ──
-	if (bAny) { UBhapticsSDK2::PlayDot(GlovePosition[HandIndex], Motors, FMath::Max(0.05f, PulseSeconds)); }
+	// ── 3) One request per hand per frame. Designed event replaces per-finger pulse (whole-glove pattern) ──
+	if (!bAny) { return; }
+	const FString& Event = HandIndex == 0 ? ContactEventLeft : ContactEventRight;
+	if (Event.IsEmpty())
+	{
+		if (Motors.ContainsByPredicate([](int32 Value) { return Value > 0; }))
+		{
+			UBhapticsSDK2::PlayDot(GlovePosition[HandIndex], Motors, FMath::Max(0.05f, PulseSeconds));
+		}
+		return;
+	}
+	const int32 RequestId = UBhapticsSDK2::PlayHapticWithOption(Event, FMath::Max(0.0f, EventIntensityScale), FMath::Max(0.01f, EventDurationScale));
+	// -1 = name not deployed or Player gone. Warn once per name (typo check)
+	if (RequestId < 0 && !FailedEvents.Contains(Event))
+	{
+		FailedEvents.Add(Event);
+		UE_LOG(LogVBoRGloveHaptics, Warning, TEXT("Glove haptics: event '%s' failed to play (check name in bHaptics Designer and Project Settings > bHaptics deploy)"), *Event);
+	}
 }
